@@ -15,6 +15,20 @@ How much did vegetation (NDVI) drop inside Tinigua National Natural Park between
 
 Tinigua, in the department of Meta, is one of the Colombian national parks most affected by deforestation in recent years ([Mongabay, 2021](https://news.mongabay.com/2021/05/settlers-invading-deforesting-colombian-national-parks-at-an-unstoppable-speed/)). Checking vegetation change from satellite data, with traceable inputs and an explicit CRS, is the same kind of spatial evidence that REDD+ projects and their audits rely on.
 
+## How it works
+
+```mermaid
+flowchart LR
+    B[RUNAP boundary] --> U[Reproject to<br/>UTM 18N, check area]
+    U --> Q[STAC search<br/>dry-season Sentinel-2 L2A]
+    Q --> T[Read COGs with terrio<br/>checked against GDAL]
+    T --> M[Cloud mask with SCL,<br/>median NDVI per season]
+    M --> N[Normalise with<br/>stable reference forest]
+    N --> L[Potential vegetation loss<br/>2019 vs 2025 and per season]
+    W[(ESA WorldCover 2021)] --> L
+    L --> V[Agreement with<br/>Hansen GFC loss]
+```
+
 ## Study area
 
 - **Location:** Tinigua National Natural Park, Meta, Colombia (north-western Amazon)
@@ -56,7 +70,7 @@ Contains modified Copernicus Sentinel data 2018-2025. © ESA WorldCover project 
 
 ![Potential loss vs Hansen GFC](outputs/maps/loss_vs_gfc.png)
 
-**Agreement with Hansen GFC (loss 2019-2024).** "Confirmed" is the share of our loss that GFC also maps; "detected" is the share of GFC loss we find. In brackets, with one pixel of tolerance.
+**How well it works: agreement with Hansen GFC (loss 2019-2024).** "Confirmed" is the share of our loss that GFC also maps; "detected" is the share of GFC loss we find. In brackets, with one pixel of tolerance.
 
 | Detection | Grid | NDVI loss | Confirmed by GFC | GFC loss detected |
 |---|---|---|---|---|
