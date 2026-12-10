@@ -175,8 +175,17 @@ def items_table(items) -> pd.DataFrame:
 
 # ---------------------------------------------------------------- NDVI
 
-def scene_ndvi(item, grid: Grid) -> tuple[xr.DataArray | None, dict]:
-    """Cloud-masked NDVI of one scene on the analysis grid, plus a log row."""
+# SCL groups reported in the quality log (pixels inside the area of interest)
+SCL_GROUPS = {"cloud": (8, 9), "cirrus": (10,), "shadow": (3,), "other_masked": (0, 1, 2, 11)}
+
+
+def scene_ndvi(item, grid: Grid, inside: np.ndarray | None = None) -> tuple[xr.DataArray | None, dict]:
+    """Cloud-masked NDVI of one scene on the analysis grid, plus a log row.
+
+    inside : optional boolean array on the grid (the area of interest). When given,
+    the log also counts the scene pixels inside it by SCL group: clear, cloud,
+    cirrus, shadow and other masked classes.
+    """
     log = {"id": item.id, "date": item.datetime.date()}
     scl = read_to_grid(item.assets["scl"].href, grid, Resampling.nearest, NATIVE_RES["scl"])
     if scl is None:
@@ -206,6 +215,13 @@ def scene_ndvi(item, grid: Grid) -> tuple[xr.DataArray | None, dict]:
         "pixels_in_scene": covered,
         "clear_%": round(100 * int(clear.sum()) / covered, 1) if covered else 0.0,
     })
+    if inside is not None:
+        seen = inside & scl.notnull().values
+        v = scl.values[seen]
+        log["aoi_px"] = int(seen.sum())
+        log["aoi_clear_px"] = int(np.isin(v, SCL_CLEAR).sum())
+        for name, classes in SCL_GROUPS.items():
+            log[f"aoi_{name}_px"] = int(np.isin(v, classes).sum())
     return ndvi, log
 
 
@@ -229,13 +245,18 @@ def composite(items, grid: Grid, aoi: gpd.GeoDataFrame | None = None,
     for item in items:
         groups.setdefault(acquisition_key(item), []).append(item)
 
+    inside = None
+    if aoi is not None:
+        ones = _empty(grid).copy(data=np.ones(grid.shape, "float32"))
+        inside = np.isfinite(mask_to_aoi(ones, aoi, grid).values)
+
     stack, logs, n = [], [], 0
     for key in sorted(groups):
         tiles = []
         for item in groups[key]:
             n += 1
             try:
-                ndvi, log = scene_ndvi(item, grid)
+                ndvi, log = scene_ndvi(item, grid, inside)
             except Exception as exc:  # keep going, but record the failure
                 ndvi, log = None, {"id": item.id, "date": item.datetime.date(),
                                    "status": f"error: {exc}"}

@@ -29,6 +29,12 @@ flowchart LR
     L --> V[Agreement with<br/>Hansen GFC loss]
 ```
 
+## Demo
+
+![Normalised dry-season NDVI in Tinigua, one frame per season, 2019 to 2025](outputs/maps/ndvi_seasons.gif)
+
+One frame per dry season, drawn by `scripts/quality_report.py` from the same 100 m composites as the year-by-year series. Each frame states how many acquisition dates it combines and how many clear dates the median pixel has.
+
 ## Study area
 
 - **Location:** Tinigua National Natural Park, Meta, Colombia (north-western Amazon)
@@ -52,7 +58,7 @@ Contains modified Copernicus Sentinel data 2018-2025. © ESA WorldCover project 
 
 1. Download the park boundary from RUNAP and check its CRS.
 2. Reproject to the park's UTM zone (EPSG:32618) for every measurement, and compare the calculated area with the area in RUNAP.
-3. Search the dry-season Sentinel-2 L2A scenes (December to March) with the STAC API, and list every scene used.
+3. Search the dry-season Sentinel-2 L2A scenes with the STAC API, always in the same months (December to March), and list every scene used with its ID ([`outputs/tables/dry_season_scenes.csv`](outputs/tables/dry_season_scenes.csv)).
 4. Cross-check terrio against GDAL: the same window of a real band is read with both libraries and compared pixel by pixel.
 5. Read red (B04), NIR (B08) and the Scene Classification Layer with terrio, from the COG overview closest to the analysis grid. Convert to reflectance (the +1000 DN offset of products since 25 January 2022 is detected per scene from the pixels), mask clouds and shadows, merge the overlapping tiles of each acquisition, resample onto one 40 m grid and take the per-pixel median NDVI over the clear dates.
 6. Normalise between seasons with reference forest (pseudo-invariant pixels): ESA WorldCover 2021 tree cover with NDVI above 0.7 in both seasons. Its median NDVI shift between seasons (for example from processing or atmospheric differences) is removed before measuring change.
@@ -91,6 +97,20 @@ What dry-season NDVI flags is mostly real loss: eight to nine out of ten hectare
 
 ## Limitations and data quality
 
+**Data quality by season.** Shares of the Sentinel-2 observations that fall inside the park, by Scene Classification Layer group, and clear dates per pixel of the 100 m composite ([`outputs/tables/dry_season_quality.csv`](outputs/tables/dry_season_quality.csv)). Every season uses the same months, December to March.
+
+| Dry season | Dates | Scenes read | Acquisition dates | Clear | Cloud | Cirrus | Shadow | Clear dates per pixel (median) | Park area with fewer than 3 clear dates |
+|---|---|---|---|---|---|---|---|---|---|
+| 2018-2019 | 2018-12-02 to 2019-03-27 | 85 of 85 | 28 | 72 % | 19 % | 7 % | 2 % | 9 | 0.02 % |
+| 2019-2020 | 2019-12-05 to 2020-03-29 | 158 of 158 | 34 | 77 % | 15 % | 3 % | 3 % | 7 | 0.00 % |
+| 2020-2021 | 2020-12-01 to 2021-03-21 | 167 of 167 | 31 | 67 % | 25 % | 5 % | 3 % | 9 | 0.01 % |
+| 2021-2022 | 2021-12-01 to 2022-03-31 | 93 of 93 | 25 | 76 % | 14 % | 5 % | 4 % | 10 | 0.00 % |
+| 2022-2023 | 2022-12-04 to 2023-03-21 | 75 of 75 | 31 | 69 % | 18 % | 7 % | 6 % | 8 | 0.03 % |
+| 2023-2024 | 2023-12-06 to 2024-03-30 | 63 of 65 | 27 | 66 % | 19 % | 8 % | 6 % | 7 | 1.65 % |
+| 2024-2025 | 2024-12-03 to 2025-03-30 | 77 of 77 | 30 | 71 % | 19 % | 5 % | 5 % | 10 | 0.19 % |
+
+Two scenes of 23 January 2024 (tiles 18NXJ and 18NWJ) could not be read: Earth Search links them to JPEG2000 files in the `sentinel-s2-l2a` bucket instead of the public COGs. That date still contributes through tiles 18NXH and 18NWH. Every scene of the other seasons was read.
+
 - **CRS used for areas and distances:** EPSG:32618 (WGS 84 / UTM zone 18N)
 - **Completeness:** valid NDVI in both seasons on 100 % of the park; all 162 scenes of the 2019 and 2025 seasons were read
 - **NDVI loss is not deforestation:** it also responds to phenology, drought, fire and residual clouds. The comparison with Hansen GFC measures how much of it matches mapped tree cover loss; official data (IDEAM / SMByC) remain the reference for Colombia
@@ -112,6 +132,7 @@ cd ndvi-sentinel2-redd
 conda env create -f environment.yml
 conda activate ndvi-sentinel2-redd
 jupyter lab notebooks/01_analysis.ipynb
+python scripts/quality_report.py   # scene list, quality table and animation of the dry seasons
 ```
 
 Without conda, a virtual environment works too: `pip install "terrio[xarray]==0.8.0" pystac-client rioxarray geopandas shapely pyproj pandas xarray dask contextily matplotlib matplotlib-scalebar requests jupyterlab`.
@@ -121,10 +142,13 @@ Without conda, a virtual environment works too: `pip install "terrio[xarray]==0.
 ```
 ├── data/            downloaded data (not versioned, see data/README.md)
 ├── notebooks/       analysis notebook
-├── outputs/maps/    maps and figures used in this README
+├── outputs/maps/    maps, figures and animation used in this README
+├── outputs/tables/  scene list and data quality by season
+├── scripts/         quality report and animation of the dry seasons
 ├── src/
 │   ├── geo_checks.py   CRS checks and areas
 │   ├── maps.py         location map
+│   ├── quality.py      scenes, SCL shares and clear dates per season
 │   ├── s2.py           Sentinel-2 search, reading with terrio, NDVI composites
 │   ├── sources.py      RUNAP and ESA WorldCover
 │   └── validation.py   terrio vs GDAL and comparison with Hansen GFC
