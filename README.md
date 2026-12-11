@@ -38,8 +38,11 @@ One frame per dry season, drawn by `scripts/quality_report.py` from the same 100
 ## Study area
 
 - **Location:** Tinigua National Natural Park, Meta, Colombia (north-western Amazon)
+- **Protected area record:** World Database on Protected and Conserved Areas (WDPCA), [site 19995](https://www.protectedplanet.net/19995): National Natural Park, IUCN management category II, designated in 1989, governed by a national agency and managed by Parques Nacionales Naturales de Colombia. Reported area 2,077.94 km², from the national register (RUNAP, updated 2026)
 - **Boundary:** RUNAP, Parques Nacionales Naturales de Colombia, downloaded by the notebook
-- **Area:** computed in the UTM zone of the park and compared with the area in RUNAP (section 2 of the notebook)
+- **Area:** computed in the UTM zone of the park and compared with the area in RUNAP, which is also the area the WDPCA reports (section 2 of the notebook)
+
+Why this area: a public national park (IUCN category II) listed in both the national register and the WDPCA, and one of the parks most affected by deforestation in recent years. It is not a carbon project, so the analysis has no link to any certification.
 
 ## Data
 
@@ -47,12 +50,13 @@ One frame per dry season, drawn by `scripts/quality_report.py` from the same 100
 |---|---|---|---|---|
 | Protected area boundary | [RUNAP](https://mapas.parquesnacionales.gov.co/arcgis/rest/services/pnn/runap/FeatureServer), Parques Nacionales Naturales de Colombia | Public data, © Parques Nacionales Naturales de Colombia | EPSG:4686 (served as EPSG:4326) | Current register |
 | Sentinel-2 L2A surface reflectance | Copernicus / ESA, via [Earth Search](https://earth-search.aws.element84.com/v1) (Element 84, AWS) | Free and open Copernicus data | UTM (EPSG:326xx) | Dry seasons Dec-Mar, 2019 to 2025 |
+| Protected area attributes (category, status, governance) | UNEP-WCMC and IUCN, [Protected Planet](https://www.protectedplanet.net/19995): WDPCA | Non-commercial use with attribution; the WDPCA data may not be redistributed, so only the attributes above are quoted and no WDPCA geometry is stored | - | December 2026 release |
 | ESA WorldCover 10 m v200 | [ESA / VITO](https://github.com/ESA-WorldCover/esa-worldcover-datasets) | CC BY 4.0 | EPSG:4326 | 2021 |
 | Global Forest Change v1.13 (loss year) | [Hansen / UMD / Google / USGS / NASA](https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/download.html) | CC BY 4.0 | EPSG:4326 | 2019-2024 |
 
 Raw data is not stored in this repository. `notebooks/01_analysis.ipynb` downloads it or reads it in place.
 
-Contains modified Copernicus Sentinel data 2018-2025. © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by the ESA WorldCover consortium. Hansen, M. C. et al. (2013), High-Resolution Global Maps of 21st-Century Forest Cover Change, *Science* 342, 850-853; source: Hansen/UMD/Google/USGS/NASA.
+UNEP-WCMC and IUCN (2026), Protected Planet: The World Database on Protected and Conserved Areas (WDPCA) [On-line], December 2026, Cambridge, UK: UNEP-WCMC and IUCN. Available at: www.protectedplanet.net. Contains modified Copernicus Sentinel data 2018-2025. © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by the ESA WorldCover consortium. Hansen, M. C. et al. (2013), High-Resolution Global Maps of 21st-Century Forest Cover Change, *Science* 342, 850-853; source: Hansen/UMD/Google/USGS/NASA.
 
 ## Method
 
@@ -69,7 +73,7 @@ Contains modified Copernicus Sentinel data 2018-2025. © ESA WorldCover project 
 
 ## Results
 
-- **Boundary and area:** 207,923 ha measured in EPSG:32618, 130 ha (0.06 %) more than the 207,794 ha recorded in RUNAP.
+- **Boundary and area:** 207,923 ha measured in EPSG:32618, 130 ha (0.06 %) more than the 207,794 ha recorded in RUNAP and reported by the WDPCA.
 - **terrio vs GDAL:** 251,001 pixels of a Sentinel-2 red band read with both libraries, 100 % identical.
 - **Reference forest:** median NDVI 0.775 in 2019 and 0.840 in 2025 over 122,221 ha of stable forest; the +0.064 shift was removed before measuring change.
 - **Potential vegetation loss, dry season 2019 vs 2025 (40 m):** 7,629 ha, 3.7 % of the park. 5,436 ha on WorldCover tree cover (3.2 % of that class) and 2,183 ha on grassland (5.7 %).
@@ -157,7 +161,7 @@ Without conda, a virtual environment works too: `pip install "terrio[xarray]==0.
 
 ## Resumen en español
 
-Este proyecto mide el cambio del NDVI de Sentinel-2 en la estación seca dentro del Parque Nacional Natural Tinigua (Meta, Colombia): compara 2019 con 2025, sigue la evolución año a año, cruza la pérdida potencial de vegetación con la cobertura de ESA WorldCover 2021 y la contrasta con la pérdida de bosque de Hansen Global Forest Change. El límite oficial del parque se descarga del RUNAP, todas las mediciones se hacen en EPSG:32618 y las bandas se leen directamente desde los COG públicos con terrio, una librería en Rust que no necesita GDAL. Como terrio es reciente, el notebook compara su lectura con la de GDAL antes de usarla. Entre las estaciones secas de 2019 y 2025 se detectan 7.629 ha de pérdida potencial de vegetación (3,7 % del parque); el 81 % coincide con la pérdida de bosque de Hansen GFC, aunque solo cubre una parte de ella, porque muchos desmontes ya están cubiertos de pasto o rastrojo en la estación seca siguiente. La pérdida de NDVI es una señal para revisar, no un mapa de deforestación.
+Este proyecto mide el cambio del NDVI de Sentinel-2 en la estación seca dentro del Parque Nacional Natural Tinigua (Meta, Colombia): compara 2019 con 2025, sigue la evolución año a año, cruza la pérdida potencial de vegetación con la cobertura de ESA WorldCover 2021 y la contrasta con la pérdida de bosque de Hansen Global Forest Change. El límite oficial del parque se descarga del RUNAP y el parque figura en la base mundial WDPCA (sitio 19995, categoría II de la UICN); todas las mediciones se hacen en EPSG:32618 y las bandas se leen directamente desde los COG públicos con terrio, una librería en Rust que no necesita GDAL. Como terrio es reciente, el notebook compara su lectura con la de GDAL antes de usarla. Entre las estaciones secas de 2019 y 2025 se detectan 7.629 ha de pérdida potencial de vegetación (3,7 % del parque); el 81 % coincide con la pérdida de bosque de Hansen GFC, aunque solo cubre una parte de ella, porque muchos desmontes ya están cubiertos de pasto o rastrojo en la estación seca siguiente. La pérdida de NDVI es una señal para revisar, no un mapa de deforestación.
 
 ## Author
 
